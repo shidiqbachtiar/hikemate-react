@@ -705,3 +705,76 @@ label select {
     padding: 20px;
   }
 }
+
+
+/* Tombol aksi pada kartu gunung */
+.card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.card-actions .text-button {
+  cursor: pointer;
+}
+
+.card-actions .text-button:hover {
+  opacity: 0.75;
+}
+
+/* Modal detail gunung */
+.detail-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.detail-modal {
+  position: relative;
+  background: white;
+  color: #222;
+  width: 100%;
+  max-width: 500px;
+  padding: 32px;
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.detail-modal h2 {
+  margin: 16px 0;
+}
+
+.detail-modal p {
+  line-height: 1.7;
+}
+
+.detail-info {
+  margin: 24px 0;
+  padding: 16px;
+  background: #f5f5f5;
+  border-radius: 10px;
+}
+
+.detail-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  border: none;
+  background: transparent;
+  font-size: 28px;
+  cursor: pointer;
+  color: #333;
+}
+
+.error-message {
+  color: #c62828;
+  margin: 16px 0;
+}

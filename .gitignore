@@ -1,4 +1,17 @@
-node_modules
-dist
+# Dependencies
+node_modules/
+backend/node_modules/
+
+# Build output
+dist/
+backend/dist/
+
+# Environment variables
 .env
-.DS_Store
+backend/.env
+
+# Logs
+*.log
+
+# IDE
+.vscode/

@@ -1,0 +1,40 @@
+
+@baseUrl = http://localhost:3000
+@mountainId = 1
+
+### 1. GET - Menampilkan seluruh data gunung
+GET {{baseUrl}}/mountains
+
+
+### 2. GET - Menampilkan detail gunung berdasarkan ID
+GET {{baseUrl}}/mountains/{{mountainId}}
+
+
+### 3. POST - Menambahkan data gunung
+POST {{baseUrl}}/mountains
+Content-Type: application/json
+
+{
+  "name": "Gunung Gede",
+  "location": "Cianjur, Jawa Barat",
+  "elevation": 2958,
+  "difficulty": "Menengah",
+  "description": "Gunung Gede merupakan salah satu gunung populer di Jawa Barat."
+}
+
+
+### 4. PATCH - Memperbarui data gunung
+PATCH {{baseUrl}}/mountains/{{mountainId}}
+Content-Type: application/json
+
+{
+  "name": "Gunung Papandayan",
+  "location": "Garut, Jawa Barat",
+  "elevation": 2665,
+  "difficulty": "Menengah",
+  "description": "Gunung Papandayan memiliki kawah dan kawasan hutan yang menarik."
+}
+
+
+### 5. DELETE - Menghapus data gunung
+DELETE {{baseUrl}}/mountains/{{mountainId}}
