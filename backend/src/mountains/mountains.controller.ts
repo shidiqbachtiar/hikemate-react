@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Query,
+} from '@nestjs/common';
 import { MountainsService } from './mountains.service.js';
 import { CreateMountainDto } from './dto/create-mountain.dto.js';
 import { UpdateMountainDto } from './dto/update-mountain.dto.js';
@@ -17,13 +26,21 @@ export class MountainsController {
     return this.mountainsService.findAll();
   }
 
+  @Get('filter')
+  filterByDifficulty(@Query('difficulty') difficulty: string) {
+    return this.mountainsService.filterByDifficulty(difficulty);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.mountainsService.findOne(+id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateMountainDto: UpdateMountainDto) {
+  update(
+    @Param('id') id: string,
+    @Body() updateMountainDto: UpdateMountainDto,
+  ) {
     return this.mountainsService.update(+id, updateMountainDto);
   }
 

@@ -1,24 +1,17 @@
-
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 
-import { MountainEntity } from './entities/mountain.entity.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateMountainDto } from './dto/create-mountain.dto.js';
 import { UpdateMountainDto } from './dto/update-mountain.dto.js';
 
 @Injectable()
 export class MountainsService {
-  constructor(
-    @InjectRepository(MountainEntity)
-    private readonly mountainRepository: Repository<MountainEntity>,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  // CREATE
   async create(createMountainDto: CreateMountainDto) {
-    const mountain = this.mountainRepository.create(createMountainDto);
-
-    const savedMountain = await this.mountainRepository.save(mountain);
+    const savedMountain = await this.prisma.mountain.create({
+      data: createMountainDto,
+    });
 
     return {
       message: 'Mountain successfully created',
@@ -26,14 +19,14 @@ export class MountainsService {
     };
   }
 
-  // READ ALL
   async findAll() {
-    return this.mountainRepository.find();
+    return this.prisma.mountain.findMany();
   }
 
-  // READ ONE
   async findOne(id: number) {
-    const mountain = await this.mountainRepository.findOneBy({ id });
+    const mountain = await this.prisma.mountain.findUnique({
+      where: { id },
+    });
 
     if (!mountain) {
       throw new NotFoundException(`Mountain with ID ${id} not found`);
@@ -42,13 +35,13 @@ export class MountainsService {
     return mountain;
   }
 
-  // UPDATE
   async update(id: number, updateMountainDto: UpdateMountainDto) {
-    const mountain = await this.findOne(id);
+    await this.findOne(id);
 
-    Object.assign(mountain, updateMountainDto);
-
-    const updatedMountain = await this.mountainRepository.save(mountain);
+    const updatedMountain = await this.prisma.mountain.update({
+      where: { id },
+      data: updateMountainDto,
+    });
 
     return {
       message: 'Mountain successfully updated',
@@ -56,15 +49,27 @@ export class MountainsService {
     };
   }
 
-  // DELETE
   async remove(id: number) {
     const mountain = await this.findOne(id);
 
-    await this.mountainRepository.remove(mountain);
+    await this.prisma.mountain.delete({
+      where: { id },
+    });
 
     return {
       message: 'Mountain successfully deleted',
       data: mountain,
     };
+  }
+
+  async filterByDifficulty(difficulty: string) {
+    return this.prisma.mountain.findMany({
+      where: {
+        difficulty: {
+          equals: difficulty,
+          mode: 'insensitive',
+        },
+      },
+    });
   }
 }

@@ -8,6 +8,8 @@ backend/dist/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 backend/.env
 
 # Logs

@@ -1,22 +1,8 @@
-
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
 import { MountainsModule } from './mountains/mountains.module.js';
-import { MountainEntity } from './mountains/entities/mountain.entity.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
-  imports: [
-    TypeOrmModule.forRoot({
-      type: 'mysql',
-      host: 'localhost',
-      port: 3306,
-      username: 'root',
-      password: '',
-      database: 'hikemate_db',
-      entities: [MountainEntity],
-      synchronize: true,
-    }),
-    MountainsModule,
-  ],
+  imports: [PrismaModule, MountainsModule],
 })
 export class AppModule {}
