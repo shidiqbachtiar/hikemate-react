@@ -1,15 +1,15 @@
 
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-
+export function configureApp(app: INestApplication) {
+  app.use(helmet());
   app.enableCors({
-    origin: 'http://localhost:5173',
+    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-    credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   app.useGlobalPipes(
@@ -19,8 +19,12 @@ async function bootstrap() {
       transform: true,
     }),
   );
+}
 
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule, { abortOnError: false });
+  configureApp(app);
   await app.listen(3000);
 }
 
-bootstrap();
+if (import.meta.main) await bootstrap();

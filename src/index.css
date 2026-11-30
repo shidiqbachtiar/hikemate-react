@@ -253,6 +253,49 @@ label select {
   color: #2f6745;
 }
 
+.account-nav {
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.account-nav a[aria-current="page"],
+.auth-page a {
+  color: #285b3c;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.account-name {
+  max-width: 24ch;
+  overflow-wrap: anywhere;
+}
+
+.form-panel.auth-page {
+  width: min(440px, calc(100% - 28px));
+  margin: clamp(24px, 7vw, 70px) auto;
+  border-radius: 16px;
+}
+
+.auth-page h1:focus {
+  outline: none;
+}
+
+.auth-form {
+  display: grid;
+  gap: 14px;
+  margin: 24px 0 18px;
+}
+
+.auth-form p,
+.auth-page > p:last-child {
+  margin-bottom: 0;
+}
+
+.auth-form button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
 /* Hero */
 .hero {
   position: relative;

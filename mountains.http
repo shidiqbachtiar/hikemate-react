@@ -1,40 +1,63 @@
+﻿@baseUrl = http://localhost:3000
+@testEmail = <EMAIL_AKUN_UJI>
+@testPassword = <PASSWORD_AKUN_UJI>
 
-@baseUrl = http://localhost:3000
-@mountainId = 1
-
-### 1. GET - Menampilkan seluruh data gunung
-GET {{baseUrl}}/mountains
-
-
-### 2. GET - Menampilkan detail gunung berdasarkan ID
-GET {{baseUrl}}/mountains/{{mountainId}}
-
-
-### 3. POST - Menambahkan data gunung
-POST {{baseUrl}}/mountains
+### Register akun uji
+POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
-  "name": "Gunung Gede",
-  "location": "Cianjur, Jawa Barat",
-  "elevation": 2958,
-  "difficulty": "Menengah",
-  "description": "Gunung Gede merupakan salah satu gunung populer di Jawa Barat."
+  "name": "Pengguna Uji",
+  "email": "{{testEmail}}",
+  "password": "{{testPassword}}"
 }
 
-
-### 4. PATCH - Memperbarui data gunung
-PATCH {{baseUrl}}/mountains/{{mountainId}}
+### Login
+# @name login
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "name": "Gunung Papandayan",
+  "email": "{{testEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### Profil
+GET {{baseUrl}}/auth/profile
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Daftar publik
+GET {{baseUrl}}/mountains
+
+### Filter publik
+GET {{baseUrl}}/mountains/filter?difficulty=Menengah
+
+### Tambah gunung uji
+# @name buatGunung
+POST {{baseUrl}}/mountains
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Gunung Uji",
   "location": "Garut, Jawa Barat",
   "elevation": 2665,
   "difficulty": "Menengah",
-  "description": "Gunung Papandayan memiliki kawah dan kawasan hutan yang menarik."
+  "description": "Data khusus untuk pengujian API."
 }
 
+### Detail gunung uji
+GET {{baseUrl}}/mountains/{{buatGunung.response.body.$.data.id}}
 
-### 5. DELETE - Menghapus data gunung
-DELETE {{baseUrl}}/mountains/{{mountainId}}
+### Perbarui gunung uji
+PATCH {{baseUrl}}/mountains/{{buatGunung.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "elevation": 2700
+}
+
+### Hapus gunung uji
+DELETE {{baseUrl}}/mountains/{{buatGunung.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}

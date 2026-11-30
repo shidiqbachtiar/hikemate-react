@@ -32,21 +32,21 @@ export default function MountainCard({ gunung, onHapus, onEdit, onDetail }) {
             Lihat detail
           </button>
 
-          <button
+          {onEdit && <button
             className="text-button"
             type="button"
             onClick={() => onEdit(gunung)}
           >
             Edit data
-          </button>
+          </button>}
 
-          <button
+          {onHapus && <button
             className="text-button"
             type="button"
             onClick={() => onHapus(gunung.id)}
           >
             Hapus dari daftar ×
-          </button>
+          </button>}
         </div>
       </div>
     </article>

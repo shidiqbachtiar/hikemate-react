@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "files": [
+          "src/index.css"
+        ],
+        "createdAt": "2026-11-30T16:35:39.657Z",
+        "reason": "Agent: checked the baseline CSS. This import loads the same existing HikeMate font, and the task requests preserving the design."
+      }
+    ]
+  }
+}

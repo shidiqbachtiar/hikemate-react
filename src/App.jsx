@@ -1,14 +1,21 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import AppHeader from "./components/AppHeader.jsx";
+import AuthPage from "./components/AuthPage.jsx";
 import HeroSection from "./components/HeroSection.jsx";
 import MountainForm from "./components/MountainForm.jsx";
 import MountainList from "./components/MountainList.jsx";
 import SummaryCard from "./components/SummaryCard.jsx";
 import HikingArticles from "./components/HikingArticles.jsx";
 
-const API_URL = "http://localhost:3000/mountains";
+const API_BASE = "http://localhost:3000";
+const API_URL = `${API_BASE}/mountains`;
+
+function getExpiry(token) {
+  const payload = token.split(".")[1].replaceAll("-", "+").replaceAll("_", "/");
+  return JSON.parse(atob(payload)).exp * 1000;
+}
 
 function ubahFormatGunung(data) {
   return {
@@ -29,6 +36,113 @@ export default function App() {
 
   const [gunungDiedit, setGunungDiedit] = useState(null);
   const [gunungDetail, setGunungDetail] = useState(null);
+  const [hash, setHash] = useState(window.location.hash);
+  const [session, setSession] = useState(null);
+  const [notice, setNotice] = useState("");
+  const activeToken = useRef(null);
+  const page = hash === "#login" || hash === "#register" ? hash.slice(1) : null;
+
+  useEffect(() => {
+    function updateHash() {
+      setHash(window.location.hash);
+    }
+    window.addEventListener("hashchange", updateHash);
+    return () => window.removeEventListener("hashchange", updateHash);
+  }, []);
+
+  useEffect(() => {
+    if (page) {
+      document.getElementById("auth-title")?.focus();
+    } else if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView();
+    }
+  }, [hash, page]);
+
+  const clearSession = useCallback((message) => {
+    activeToken.current = null;
+    setSession(null);
+    setGunungDiedit(null);
+    setGunungDetail(null);
+    setNotice(message);
+    window.location.hash = "login";
+  }, []);
+
+  useEffect(() => {
+    if (!session) return;
+
+    let timeout;
+    function checkExpiry() {
+      window.clearTimeout(timeout);
+      if (activeToken.current !== session.accessToken) return;
+      const remaining = session.expiresAt - Date.now();
+      if (remaining <= 0) {
+        clearSession("Sesi telah berakhir. Silakan login kembali.");
+      } else {
+        timeout = window.setTimeout(checkExpiry, Math.min(remaining, 2_147_483_647));
+      }
+    }
+
+    checkExpiry();
+    window.addEventListener("focus", checkExpiry);
+    return () => {
+      window.clearTimeout(timeout);
+      window.removeEventListener("focus", checkExpiry);
+    };
+  }, [session, clearSession]);
+
+  async function submitAuth(mode, values, signal) {
+    setNotice("");
+    const response = await fetch(`${API_BASE}/auth/${mode}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(values),
+      signal,
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      if (response.status === 429) throw new Error("Terlalu banyak percobaan login. Coba lagi dalam satu menit.");
+      const message = Array.isArray(result.message) ? result.message.join(" ") : result.message;
+      throw new Error(message || "Permintaan autentikasi gagal.");
+    }
+
+    if (mode === "register") {
+      setNotice("Akun berhasil dibuat. Silakan login.");
+      window.location.hash = "login";
+      return;
+    }
+
+    const { accessToken } = result;
+    const profile = await fetch(`${API_BASE}/auth/profile`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal,
+    });
+    if (!profile.ok) {
+      throw new Error(profile.status === 401
+        ? "Sesi telah berakhir. Silakan login kembali."
+        : "Profil gagal dimuat. Silakan coba lagi.");
+    }
+
+    const user = await profile.json();
+    if (signal.aborted) return;
+    activeToken.current = accessToken;
+    setSession({ accessToken, user, expiresAt: getExpiry(accessToken) });
+    window.location.hash = "beranda";
+  }
+
+  async function fetchPrivate(url, options) {
+    const token = activeToken.current;
+    if (!token) throw new Error("Silakan login terlebih dahulu.");
+
+    const response = await fetch(url, {
+      ...options,
+      headers: { ...options.headers, Authorization: `Bearer ${token}` },
+    });
+    if (response.status === 401) {
+      if (activeToken.current === token) clearSession("Sesi telah berakhir. Silakan login kembali.");
+      throw new DOMException("Sesi telah berakhir.", "AbortError");
+    }
+    return response;
+  }
 
   // Mengambil data gunung dari backend
   async function ambilDataGunung() {
@@ -58,7 +172,7 @@ export default function App() {
 
   // Menambahkan data gunung
   async function tambahGunung(gunungBaru) {
-    const response = await fetch(API_URL, {
+    const response = await fetchPrivate(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -88,10 +202,7 @@ export default function App() {
   function mulaiEditGunung(gunung) {
     setGunungDiedit(gunung);
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
+    document.getElementById("tambah-gunung")?.scrollIntoView();
   }
 
   // Membatalkan proses edit
@@ -101,7 +212,7 @@ export default function App() {
 
   // Memperbarui data gunung
   async function updateGunung(id, dataGunung) {
-    const response = await fetch(`${API_URL}/${id}`, {
+    const response = await fetchPrivate(`${API_URL}/${id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -139,7 +250,7 @@ export default function App() {
     if (!konfirmasi) return;
 
     try {
-      const response = await fetch(`${API_URL}/${id}`, {
+      const response = await fetchPrivate(`${API_URL}/${id}`, {
         method: "DELETE",
       });
 
@@ -159,7 +270,7 @@ export default function App() {
         setGunungDetail(null);
       }
     } catch (error) {
-      alert(error.message);
+      if (error.name !== "AbortError") alert(error.message);
     }
   }
 
@@ -180,15 +291,22 @@ export default function App() {
     });
   }, [daftarGunung, kataKunci]);
 
+  const user = session?.user;
+  const header = <AppHeader user={user} page={page} onLogout={() => clearSession("Anda sudah logout.")} />;
+
+  if (page && !user) {
+    return <>{header}<AuthPage key={page} mode={page} notice={page === "login" ? notice : ""} onSubmit={submitAuth} /></>;
+  }
+
   return (
     <>
-      <AppHeader />
+      {header}
 
       <main>
         <HeroSection />
 
-        <section className="container">
-          <SummaryCard jumlahGunung={daftarGunung.length} />
+        <section className="container" id="daftar-gunung">
+          <SummaryCard jumlah={daftarGunung.length} />
 
           <div className="section-heading">
             <div>
@@ -198,6 +316,7 @@ export default function App() {
 
             <input
               type="text"
+              aria-label="Cari nama atau lokasi gunung"
               placeholder="Cari nama atau lokasi gunung..."
               value={kataKunci}
               onChange={(event) => setKataKunci(event.target.value)}
@@ -213,20 +332,25 @@ export default function App() {
           {!loading && !pesanError && (
             <MountainList
               gunung={gunungTerfilter}
-              onHapus={hapusGunung}
-              onEdit={mulaiEditGunung}
+              onHapus={user ? hapusGunung : undefined}
+              onEdit={user ? mulaiEditGunung : undefined}
               onDetail={lihatDetailGunung}
             />
           )}
         </section>
 
         <section className="container">
-          <MountainForm
-            onTambah={tambahGunung}
-            onUpdate={updateGunung}
-            gunungEdit={gunungDiedit}
-            onBatalEdit={batalEditGunung}
-          />
+          {user ? (
+            <MountainForm
+              key={gunungDiedit?.id ?? "baru"}
+              onTambah={tambahGunung}
+              onUpdate={updateGunung}
+              gunungEdit={gunungDiedit}
+              onBatalEdit={batalEditGunung}
+            />
+          ) : (
+            <p className="form-panel">Untuk mengelola data gunung, <a className="text-button" href="#login">login ke akun Anda</a>.</p>
+          )}
         </section>
 
         <HikingArticles />

@@ -9,8 +9,8 @@ const formAwal = {
   deskripsi: "",
 };
 
-export default function MountainForm({ onTambah }) {
-  const [form, setForm] = useState(formAwal);
+export default function MountainForm({ onTambah, onUpdate, gunungEdit, onBatalEdit }) {
+  const [form, setForm] = useState(gunungEdit ?? formAwal);
   const [pesan, setPesan] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -44,7 +44,7 @@ export default function MountainForm({ onTambah }) {
       setLoading(true);
       setPesan("");
 
-      await onTambah({
+      const data = {
         nama: form.nama.trim(),
         lokasi: form.lokasi.trim(),
         ketinggian,
@@ -52,7 +52,14 @@ export default function MountainForm({ onTambah }) {
         deskripsi:
           form.deskripsi.trim() ||
           "Informasi tambahan belum tersedia.",
-      });
+      };
+
+      if (gunungEdit) {
+        await onUpdate(gunungEdit.id, data);
+        return;
+      }
+
+      await onTambah(data);
 
       setForm(formAwal);
       setPesan("Data gunung berhasil ditambahkan ke database.");
@@ -67,10 +74,9 @@ export default function MountainForm({ onTambah }) {
     <section className="panel form-panel" id="tambah-gunung">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Perbarui koleksi</p>
-          <h2>Tambah Gunung</h2>
+          <h2>{gunungEdit ? "Edit Gunung" : "Tambah Gunung"}</h2>
           <p className="muted">
-            Tambahkan destinasi baru ke daftar HikeMate.
+            {gunungEdit ? `Perbarui informasi ${gunungEdit.nama}.` : "Tambahkan destinasi baru ke daftar HikeMate."}
           </p>
         </div>
 
@@ -149,18 +155,20 @@ export default function MountainForm({ onTambah }) {
             {pesan}
           </p>
 
+          {gunungEdit && <button className="text-button" type="button" onClick={onBatalEdit}>Batal edit</button>}
+
           <button
             className="button button-primary"
             type="submit"
             disabled={loading}
           >
-            {loading ? "Menyimpan..." : "+ Tambah gunung"}
+            {loading ? "Menyimpan..." : gunungEdit ? "Simpan perubahan" : "+ Tambah gunung"}
           </button>
         </div>
       </form>
 
       <p className="form-footnote">
-        Data gunung disimpan secara permanen melalui database MySQL.
+        Data gunung disimpan di PostgreSQL.
       </p>
     </section>
   );
