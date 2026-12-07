@@ -8,6 +8,7 @@ import MountainForm from "./components/MountainForm.jsx";
 import MountainList from "./components/MountainList.jsx";
 import SummaryCard from "./components/SummaryCard.jsx";
 import HikingArticles from "./components/HikingArticles.jsx";
+import { cariGunung, ubahFormatGunung } from "./utils/gunung.js";
 
 const API_BASE = "http://localhost:3000";
 const API_URL = `${API_BASE}/mountains`;
@@ -17,20 +18,10 @@ function getExpiry(token) {
   return JSON.parse(atob(payload)).exp * 1000;
 }
 
-function ubahFormatGunung(data) {
-  return {
-    id: data.id,
-    nama: data.name,
-    lokasi: data.location,
-    ketinggian: data.elevation,
-    tingkatKesulitan: data.difficulty,
-    deskripsi: data.description,
-  };
-}
-
 export default function App() {
   const [daftarGunung, setDaftarGunung] = useState([]);
   const [kataKunci, setKataKunci] = useState("");
+  const [kataKunciPencarian, setKataKunciPencarian] = useState("");
   const [loading, setLoading] = useState(true);
   const [pesanError, setPesanError] = useState("");
 
@@ -280,16 +271,15 @@ export default function App() {
   }
 
   // Fitur pencarian
-  const gunungTerfilter = useMemo(() => {
-    return daftarGunung.filter((item) => {
-      const pencarian = kataKunci.toLowerCase();
+  useEffect(() => {
+    const timer = window.setTimeout(() => setKataKunciPencarian(kataKunci), 300);
+    return () => window.clearTimeout(timer);
+  }, [kataKunci]);
 
-      return (
-        item.nama.toLowerCase().includes(pencarian) ||
-        item.lokasi.toLowerCase().includes(pencarian)
-      );
-    });
-  }, [daftarGunung, kataKunci]);
+  const gunungTerfilter = useMemo(
+    () => cariGunung(daftarGunung, kataKunciPencarian),
+    [daftarGunung, kataKunciPencarian],
+  );
 
   const user = session?.user;
   const header = <AppHeader user={user} page={page} onLogout={() => clearSession("Anda sudah logout.")} />;

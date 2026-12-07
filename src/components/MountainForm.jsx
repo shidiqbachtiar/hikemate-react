@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { siapkanDataGunung } from "../utils/gunung.js";
 
 const formAwal = {
   nama: "",
@@ -28,14 +29,8 @@ export default function MountainForm({ onTambah, onUpdate, gunungEdit, onBatalEd
   async function kirimForm(event) {
     event.preventDefault();
 
-    const ketinggian = Number(form.ketinggian);
-
-    if (
-      !form.nama.trim() ||
-      !form.lokasi.trim() ||
-      !Number.isFinite(ketinggian) ||
-      ketinggian <= 0
-    ) {
+    const data = siapkanDataGunung(form);
+    if (!data) {
       setPesan("Lengkapi data gunung dengan benar.");
       return;
     }
@@ -43,16 +38,6 @@ export default function MountainForm({ onTambah, onUpdate, gunungEdit, onBatalEd
     try {
       setLoading(true);
       setPesan("");
-
-      const data = {
-        nama: form.nama.trim(),
-        lokasi: form.lokasi.trim(),
-        ketinggian,
-        tingkatKesulitan: form.tingkatKesulitan,
-        deskripsi:
-          form.deskripsi.trim() ||
-          "Informasi tambahan belum tersedia.",
-      };
 
       if (gunungEdit) {
         await onUpdate(gunungEdit.id, data);

@@ -1,6 +1,28 @@
-﻿# HikeMate – Aplikasi Informasi Pendakian Gunung
+# HikeMate – Aplikasi Informasi Pendakian Gunung
 
 HikeMate menampilkan informasi gunung di Indonesia. Pengunjung dapat mencari gunung berdasarkan nama atau lokasi dan membuka detailnya. Pengguna yang sudah login dapat menambah, mengubah, dan menghapus data gunung. Aplikasi memakai React dan Vite di frontend, NestJS dan TypeScript di backend, serta Prisma dengan PostgreSQL.
+
+## Struktur proyek
+
+```text
+.
+├── src/
+│   ├── components/          Komponen React
+│   └── utils/               Fungsi data gunung dan unit test frontend
+├── public/                  Aset statis frontend
+├── backend/
+│   ├── src/                 Modul auth, users, mountains, dan Prisma
+│   ├── prisma/              Skema dan migrasi PostgreSQL
+│   └── test/                Pengujian E2E API
+├── docs/
+│   ├── pekan-12/            Laporan, kontrak fungsi, dan hasil Lighthouse
+│   └── screenshots/pekan-12/ Bukti pengujian dan tampilan aplikasi
+├── vite.config.js
+├── vitest.config.js
+└── mountains.http           Contoh request API
+```
+
+Konfigurasi NestJS, TypeScript, Prisma, dan Vitest backend berada di `backend/`. Dokumen dan screenshot sebelum Pekan 12 tersedia di riwayat Git pada commit `fa906e1`.
 
 ## Menjalankan HikeMate
 
@@ -80,7 +102,7 @@ Contoh body registrasi dan login tersedia di [mountains.http](mountains.http) be
 - **CORS.** Pada pengembangan lokal, API mengizinkan frontend pada `http://localhost:5173` dan `http://127.0.0.1:5173`, termasuk header `Authorization` pada request lintas origin.
 - **SQL Injection.** Auth dan Mountains menggunakan operasi Prisma dengan nilai terparameterisasi dalam `data` dan `where`. Nilai dari pengguna diperlakukan sebagai data dalam query. `ValidationPipe` menjalankan DTO dan class-validator, mengubah bentuk input sesuai DTO, dan menolak kolom tambahan. Validasi melengkapi parameterisasi dengan membatasi bentuk input yang sampai ke layanan.
 
-## Pengujian Pekan 11
+## Pengujian backend
 
 Jalankan dari folder `backend` setelah migrasi dan generate selesai.
 
@@ -94,27 +116,31 @@ npm run test:e2e
 
 Tes e2e menggunakan PostgreSQL dari `DATABASE_URL`. Skenarionya mencakup registrasi, email duplikat, hash bcrypt, login benar dan salah, profil, daftar dan filter publik, CRUD, token hilang/tidak valid/kedaluwarsa, header Helmet, batas login, validasi input, dan respons tanpa password. Tes membersihkan baris uji yang dibuatnya.
 
-| Pemeriksaan | Hasil |
+## Pekan 12 — Testing dan optimisasi performa
+
+Pekan 12 menguji validasi formulir gunung (`siapkanDataGunung`), pencarian nama atau lokasi (`cariGunung`), dan pemetaan respons API (`ubahFormatGunung`). Vitest meluluskan **10 tes dari 3 file** dengan coverage 100% pada modul ketiga fungsi. [Kontrak fungsi](docs/pekan-12/KONTRAK-FUNGSI.md) · [Hasil testing dan regresi](docs/pekan-12/HASIL-TESTING.md)
+
+```sh
+npm test
+npm run test:watch
+npm run test:coverage
+```
+
+Audit Chrome Lighthouse pada halaman produksi menandai permintaan yang menahan render, rantai dependensi jaringan, dan penundaan render judul hero pada rincian LCP. Stylesheet Google Fonts kini ditemukan langsung dari HTML dengan `preconnect`. Pencarian lokal memakai debounce 300 ms untuk mengurangi pemfilteran selama pengguna mengetik.
+
+| Metrik | Sebelum | Sesudah | Perubahan |
+| --- | ---: | ---: | ---: |
+| Performance Score | 88 | 97 | +9 poin |
+| FCP | 1,61 dtk | 1,57 dtk | −0,04 dtk |
+| LCP | 1,61 dtk | 1,57 dtk | −0,04 dtk |
+| TBT | 71 ms | 133 ms | +62 ms |
+| CLS | 0,055 | 0,000 | −0,055 |
+| Speed Index | 14,67 dtk | 3,04 dtk | −11,63 dtk |
+
+Speed Index dan CLS membaik, sementara TBT bertambah pada satu audit per versi. Lighthouse mendeteksi kedua origin font yang kini dipersiapkan lebih awal. Efek debounce diverifikasi lewat interaksi di browser. [Audit, laporan asli, dan pembahasan](docs/pekan-12/AUDIT-PERFORMA.md)
+
+| Desktop · 1440 × 900 | Mobile · 390 × 844 |
 | --- | --- |
-| Register, login, dan profil | Register `201`/`409`/`400`; login `200`/`401`; profil `200`/`401`. Hash bcrypt 10 rounds terverifikasi. |
-| Mountains | GET daftar, detail, dan filter `200`; POST/PATCH/DELETE dengan token `201`/`200`/`200`; operasi tulis tanpa token `401`. |
-| Keamanan | Preflight CORS `204`, header Helmet pada GET `200`, percobaan login keenam `429`, serta validasi elevasi dan nilai `null` menghasilkan `400`. |
-| Build | Pemeriksaan TypeScript, lint, build NestJS, dan build Vite lulus. |
-| Browser | Playwright memverifikasi register, login, Bearer, daftar, CRUD, logout, respons privat `401`, dan pengalihan ketika token kedaluwarsa. Tampilan diperiksa pada 1440 × 900 dan 390 × 844. |
+| [![Beranda HikeMate desktop](docs/screenshots/pekan-12/13-frontend-desktop.png)](docs/screenshots/pekan-12/13-frontend-desktop.png) | [![Beranda HikeMate mobile](docs/screenshots/pekan-12/14-frontend-mobile.png)](docs/screenshots/pekan-12/14-frontend-mobile.png) |
 
-## Screenshot untuk pengumpulan
-
-Buka [indeks 17 screenshot](docs/screenshots/pekan-11/README.md), [laporan pengumpulan Markdown](docs/pekan-11/LAPORAN-PENGUMPULAN.md), atau [PDF dengan lampiran](docs/pekan-11/LAPORAN-PENGUMPULAN.pdf).
-
-Gunakan akun uji. Samarkan nilai token, kredensial, dan bagian hash yang tidak diperlukan sebelum membagikan screenshot.
-
-1. **Login berhasil** — Postman menampilkan status `200` dan field `accessToken`.
-2. **Header Bearer di browser** — DevTools → Network → pilih request `/auth/profile` atau POST/PATCH/DELETE Mountains → Headers → Request Headers, lalu tampilkan nama header `Authorization` dan awalan `Bearer`.
-3. **Request tanpa token** — kirim POST `/mountains` dengan **No Auth** di Postman dan tangkap response `401`.
-4. **Hash di tabel users** — jalankan `npx prisma studio` dari `backend`, buka model User, dan tangkap baris akun uji dengan awalan bcrypt `$2b$10$`.
-5. **Header Helmet** — buka response GET `/mountains` dan tangkap `X-Content-Type-Options`, `X-Frame-Options`, dan `Content-Security-Policy`.
-6. **Batas login** — dari IP yang sama, kirim enam POST `/auth/login` dalam satu menit dan tangkap response `429`. Jalankan langkah ini setelah mengambil screenshot login berhasil.
-
-Screenshot dari pekan sebelumnya tersedia di [docs/screenshots](docs/screenshots).
-
-**Mata Kuliah** Perancangan dan Pemrograman Web
+[Laporan pengumpulan Pekan 12](docs/pekan-12/LAPORAN-PENGUMPULAN.md) · [Indeks screenshot](docs/screenshots/pekan-12/README.md)
