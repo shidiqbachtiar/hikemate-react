@@ -1,6 +1,7 @@
 
-import { useState } from "react";
-import { siapkanDataGunung } from "../utils/gunung.js";
+import { useRef, useState } from "react";
+import MountainDraft from "./MountainDraft.jsx";
+import { siapkanDataGunung, ubahFormatGunung } from "../utils/gunung.js";
 
 const formAwal = {
   nama: "",
@@ -10,10 +11,23 @@ const formAwal = {
   deskripsi: "",
 };
 
-export default function MountainForm({ onTambah, onUpdate, gunungEdit, onBatalEdit }) {
+export default function MountainForm({ onTambah, onUpdate, gunungEdit, onBatalEdit, onBuatDraf }) {
   const [form, setForm] = useState(gunungEdit ?? formAwal);
   const [pesan, setPesan] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showDraft, setShowDraft] = useState(false);
+  const [appliedDraft, setAppliedDraft] = useState(false);
+  const draftButton = useRef(null);
+  const nameInput = useRef(null);
+
+  function applyDraft(draft) {
+    const { nama, lokasi, ketinggian, tingkatKesulitan, deskripsi } = ubahFormatGunung(draft);
+    setForm({ nama, lokasi, ketinggian: ketinggian ?? "", tingkatKesulitan: tingkatKesulitan ?? "", deskripsi });
+    setAppliedDraft(true);
+    setShowDraft(false);
+    setPesan("");
+    nameInput.current.focus();
+  }
 
   function ubahInput(event) {
     const { name, value } = event.target;
@@ -30,7 +44,7 @@ export default function MountainForm({ onTambah, onUpdate, gunungEdit, onBatalEd
     event.preventDefault();
 
     const data = siapkanDataGunung(form);
-    if (!data) {
+    if (!data || (appliedDraft && (!form.tingkatKesulitan || !form.deskripsi.trim()))) {
       setPesan("Lengkapi data gunung dengan benar.");
       return;
     }
@@ -47,6 +61,8 @@ export default function MountainForm({ onTambah, onUpdate, gunungEdit, onBatalEd
       await onTambah(data);
 
       setForm(formAwal);
+      setAppliedDraft(false);
+      setShowDraft(false);
       setPesan("Data gunung berhasil ditambahkan ke database.");
     } catch (error) {
       setPesan(error.message);
@@ -65,14 +81,39 @@ export default function MountainForm({ onTambah, onUpdate, gunungEdit, onBatalEd
           </p>
         </div>
 
-        <span className="form-badge">Formulir data</span>
+        {!gunungEdit && (
+          <button
+            type="button"
+            className="button button-secondary"
+            aria-expanded={showDraft}
+            aria-controls={showDraft ? "mountain-draft" : undefined}
+            ref={draftButton}
+            onClick={() => setShowDraft(!showDraft)}
+          >
+            Isi dengan AI
+          </button>
+        )}
       </div>
+
+      {showDraft && (
+        <MountainDraft
+          onGenerate={onBuatDraf}
+          onApply={applyDraft}
+          hasManualChanges={Object.keys(formAwal).some((field) => form[field] !== formAwal[field])}
+          onClose={() => {
+            setShowDraft(false);
+            draftButton.current.focus();
+          }}
+        />
+      )}
+      {appliedDraft && <p className="draft-hint" role="status">Draf diterapkan. Periksa dan lengkapi isian, lalu tekan Simpan gunung.</p>}
 
       <form className="mountain-form" onSubmit={kirimForm}>
         <label>
           Nama gunung
           <input
             name="nama"
+            ref={nameInput}
             value={form.nama}
             onChange={ubahInput}
             placeholder="Contoh: Gunung Cikuray"
@@ -110,25 +151,28 @@ export default function MountainForm({ onTambah, onUpdate, gunungEdit, onBatalEd
             name="tingkatKesulitan"
             value={form.tingkatKesulitan}
             onChange={ubahInput}
+            required={appliedDraft}
           >
+            {appliedDraft && <option value="" disabled>Pilih tingkat kesulitan</option>}
             <option value="Mudah">Mudah</option>
             <option value="Menengah">Menengah</option>
             <option value="Sulit">Sulit</option>
           </select>
         </label>
 
-        <label className="full-width">
+        <label className="form-full">
           Deskripsi singkat
           <textarea
             name="deskripsi"
             value={form.deskripsi}
             onChange={ubahInput}
             rows="3"
-            placeholder="Ceritakan ciri khas gunung (opsional)"
+            required={appliedDraft}
+            placeholder={appliedDraft ? "Ceritakan ciri khas gunung" : "Ceritakan ciri khas gunung (opsional)"}
           />
         </label>
 
-        <div className="form-actions full-width">
+        <div className="form-actions form-full">
           <p
             className={
               pesan.startsWith("Data")
@@ -147,7 +191,7 @@ export default function MountainForm({ onTambah, onUpdate, gunungEdit, onBatalEd
             type="submit"
             disabled={loading}
           >
-            {loading ? "Menyimpan..." : gunungEdit ? "Simpan perubahan" : "+ Tambah gunung"}
+            {loading ? "Menyimpan..." : gunungEdit ? "Simpan perubahan" : "Simpan gunung"}
           </button>
         </div>
       </form>

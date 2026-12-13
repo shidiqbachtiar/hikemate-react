@@ -135,6 +135,23 @@ export default function App() {
     return response;
   }
 
+  async function buatDrafGunung(text, signal) {
+    const response = await fetchPrivate(`${API_BASE}/ai/mountain-draft`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+      signal,
+    });
+    if (response.status === 429) {
+      throw new Error("Terlalu banyak permintaan draf. Coba lagi dalam satu menit.");
+    }
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(typeof result.message === "string" ? result.message : "Periksa kembali deskripsi gunung.");
+    }
+    return result;
+  }
+
   // Mengambil data gunung dari backend
   async function ambilDataGunung() {
     try {
@@ -334,6 +351,7 @@ export default function App() {
             <MountainForm
               key={gunungDiedit?.id ?? "baru"}
               onTambah={tambahGunung}
+              onBuatDraf={buatDrafGunung}
               onUpdate={updateGunung}
               gunungEdit={gunungDiedit}
               onBatalEdit={batalEditGunung}

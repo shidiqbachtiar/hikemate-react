@@ -62,6 +62,7 @@ Gunakan base URL `http://localhost:3000`.
 | POST | `/auth/register` | Publik | `201` dan profil akun. Email duplikat menghasilkan `409`. |
 | POST | `/auth/login` | Publik | `200` dan `accessToken`. Kredensial salah menghasilkan `401`. |
 | GET | `/auth/profile` | Bearer | `200` dan profil pengguna aktif. |
+| POST | `/ai/mountain-draft` | Bearer | `200` dan draf gunung dari deskripsi bebas. |
 | GET | `/mountains` | Publik | `200` dan daftar gunung. |
 | GET | `/mountains/filter?difficulty=Menengah` | Publik | `200` dan daftar berdasarkan tingkat kesulitan. |
 | GET | `/mountains/:id` | Publik | `200` dan detail gunung atau `404` jika ID tidak ada. |
@@ -72,6 +73,35 @@ Gunakan base URL `http://localhost:3000`.
 Endpoint berlabel Bearer mengembalikan `401` jika token hilang, tidak valid, atau sudah kedaluwarsa. Input yang gagal validasi menghasilkan `400`.
 
 Mountains adalah katalog bersama. Semua akun terautentikasi dapat mengelola entri katalog. Pembatasan berdasarkan peran atau pemilik entri berada di luar lingkup praktikum.
+
+### Pekan 13 · HikeMate AI
+
+**Isi dengan AI** tersedia di formulir **Tambah Gunung** setelah login. Smart Mountain Form mengirim deskripsi ke Groq melalui NestJS. Periksa pratinjau, pilih **Gunakan Draf**, lengkapi field yang kosong, lalu tekan **Simpan gunung** untuk memasukkan data ke PostgreSQL. Formulir manual tersedia saat layanan AI mengalami gangguan.
+
+Untuk mengaktifkan fitur, buat API key pada proyek Groq Free Plan dan isi `GROQ_API_KEY` pada `backend/.env` yang diabaikan Git. Biarkan `GROQ_MODEL=openai/gpt-oss-20b` atau kosongkan agar backend memakai model bawaan tersebut. Mulai ulang backend setelah mengubah environment. Gunakan prosedur menjalankan HikeMate di atas. Untuk memeriksa hasil build lokal saat Vite dev mengalami pembatasan filesystem, jalankan `npm run build -- --configLoader runner` lalu `npm run preview -- --port 5173`. [Groq API Keys](https://console.groq.com/keys) · [Structured Outputs](https://console.groq.com/docs/structured-outputs) · [Kuota Free Plan](https://console.groq.com/docs/rate-limits)
+
+`POST /ai/mountain-draft` membutuhkan header `Authorization: Bearer <token>` dan JSON `{"text":"Gunung Papandayan berada di Garut dengan ketinggian 2665 mdpl."}`. Contoh kontrak respons untuk input yang belum lengkap:
+
+```json
+{
+  "draft": {
+    "name": "Gunung Papandayan",
+    "location": "Garut",
+    "elevation": 2665,
+    "difficulty": null,
+    "description": ""
+  },
+  "warnings": ["Periksa dan lengkapi: Tingkat kesulitan, Deskripsi."]
+}
+```
+
+Draf berasal dari informasi yang ditulis pengguna. Batas inputnya 10–2000 karakter, pembatasan endpoint empat permintaan per menit per IP, dan batas waktu provider 12 detik. Endpoint dapat mengembalikan `429` jika batas lokal tercapai, `503` jika layanan belum dikonfigurasi atau sedang gagal, dan `504` jika provider melewati batas waktu. Gunakan deskripsi gunung tanpa kredensial atau data pribadi. Draf dapat salah memahami konteks dan tidak dapat dijadikan acuan keselamatan pendakian.
+
+Groq terkadang menolak keluaran yang gagal memenuhi skema dengan kode `json_validate_failed`. Endpoint mengubah kasus ini menjadi draf kosong dengan peringatan yang bisa dilengkapi pengguna. Pengujian akhir menggunakan Groq asli untuk empat input, termasuk dua percobaan prompt injection. Draf lengkap digunakan untuk menguji sunting dan simpan melalui formulir. Uji singkat memakai `GROQ_MODEL=openai/gpt-oss-20b` langsung dari `backend/.env` menghasilkan HTTP `200` dan pratinjau yang sesuai. Bukti simulasi muncul terpisah pada indeks.
+
+- [Rancangan dan diagram Mermaid](docs/pekan-13/RANCANGAN-ARSITEKTUR.md) · [Diagram SVG](docs/pekan-13/architecture.svg)
+- [Analisis keamanan OWASP](docs/pekan-13/ANALISIS-KEAMANAN-AI.md) · [Hasil pengujian](docs/pekan-13/HASIL-PENGUJIAN.md)
+- [Bukti screenshot](docs/screenshots/pekan-13/README.md) · [Laporan PDF](docs/pekan-13/LAPORAN-PENGUMPULAN.pdf)
 
 ### Register dan login di Postman
 

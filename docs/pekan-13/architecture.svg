@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720" role="img" aria-labelledby="title desc">
+  <title id="title">Arsitektur Smart Mountain Form</title>
+  <desc id="desc">React meminta draf ke NestJS. NestJS mengirim deskripsi ke Groq dan menormalisasi hasil. Pengguna mengulas draf sebelum menyimpan melalui CRUD Mountains ke PostgreSQL.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#27664b"/></marker>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#192e28;font-size:16px}
+      .title{font-size:29px;font-weight:700}
+      .subtitle{font-size:15px;fill:#4d6259}
+      .zone{font-size:18px;font-weight:700}
+      .label{font-size:13px;fill:#40574d}
+      .box{fill:#fff;stroke:#a3beb0;stroke-width:1.4}
+      .line{fill:none;stroke:#27664b;stroke-width:2;marker-end:url(#arrow)}
+      .boundary{stroke:#748d81;stroke-dasharray:5 5}
+    </style>
+  </defs>
+  <rect width="1120" height="720" fill="#fff"/>
+  <text class="title" x="30" y="44">Smart Mountain Form</text>
+  <text class="subtitle" x="30" y="70">Draf melewati Groq. Pengguna memeriksa isian sebelum menyimpan katalog.</text>
+  <rect x="25" y="102" width="292" height="584" rx="12" fill="#f0f6ed"/>
+  <rect x="371" y="102" width="425" height="584" rx="12" fill="#edf5f2"/>
+  <rect x="851" y="102" width="244" height="364" rx="12" fill="#f4f5f8"/>
+  <path class="boundary" d="M344 110v574M823 110v357"/>
+  <text class="zone" x="46" y="136">Browser · React</text>
+  <text class="zone" x="392" y="136">Backend · NestJS</text>
+  <text class="zone" x="871" y="136">Provider AI eksternal</text>
+  <text class="label" transform="translate(336 390) rotate(-90)">Batas browser / backend</text>
+  <text class="label" transform="translate(815 289) rotate(-90)">Batas backend / provider</text>
+  <g>
+    <rect class="box" x="47" y="185" width="218" height="64" rx="8"/>
+    <text x="63" y="210">Masukkan deskripsi</text><text class="label" x="63" y="231">POST /ai/mountain-draft + JWT</text>
+    <rect class="box" x="392" y="185" width="224" height="64" rx="8"/>
+    <text x="407" y="210">JWT Guard + Rate Limiting</text><text class="label" x="407" y="231">DTO Validation</text>
+    <rect class="box" x="392" y="282" width="224" height="64" rx="8"/>
+    <text x="407" y="307">AI Controller → AI Service</text><text class="label" x="407" y="328">Instruksi dan teks via HTTPS</text>
+    <rect class="box" x="634" y="185" width="148" height="64" rx="8"/>
+    <text class="label" x="645" y="210">Environment backend</text><text class="label" x="645" y="231">GROQ_API_KEY</text>
+    <rect class="box" x="871" y="282" width="204" height="64" rx="8"/>
+    <text x="887" y="307">Groq · GPT-OSS 20B</text><text class="label" x="887" y="328">Structured Outputs</text>
+    <rect class="box" x="392" y="385" width="224" height="64" rx="8"/>
+    <text x="407" y="410">Output Normalizer</text><text class="label" x="407" y="431">Draf dan peringatan</text>
+    <rect class="box" x="47" y="385" width="218" height="64" rx="8"/>
+    <text x="63" y="410">Pratinjau dan edit draf</text><text class="label" x="63" y="431">Pengguna periksa fakta dan isian</text>
+    <rect class="box" x="47" y="517" width="218" height="64" rx="8"/>
+    <text x="63" y="542">Tekan Simpan gunung</text><text class="label" x="63" y="563">POST /mountains + JWT</text>
+    <rect class="box" x="392" y="517" width="224" height="64" rx="8"/>
+    <text x="407" y="542">Mountains CRUD</text><text class="label" x="407" y="563">JWT Guard + DTO CRUD</text>
+    <rect class="box" x="653" y="517" width="129" height="64" rx="8"/>
+    <text x="691" y="555">Prisma</text>
+    <rect class="box" x="871" y="517" width="204" height="64" rx="8"/>
+    <text x="926" y="555">PostgreSQL</text>
+  </g>
+  <path class="line" d="M265 217H390"/>
+  <path class="line" d="M500 249v31"/>
+  <path class="line" d="M704 249v25h-97v7"/>
+  <path class="line" d="M616 314h253"/>
+  <path class="line" d="M974 346v71H618"/>
+  <path class="line" d="M392 417H267"/>
+  <path class="line" d="M155 449v66"/>
+  <path class="line" d="M265 549h125"/>
+  <path class="line" d="M616 549h35"/>
+  <path class="line" d="M782 549h87"/>
+</svg>
