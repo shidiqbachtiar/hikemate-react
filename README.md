@@ -53,7 +53,11 @@ npm run dev
 
 Buka `http://localhost:5173`. Jika URL backend lokal berbeda, salin `.env.example` ke `.env` di root lalu isi `VITE_API_URL`. Jika PowerShell memblokir skrip npm atau npx, gunakan `npm.cmd` dan `npx.cmd`. Jika pemuat konfigurasi bawaan Vite gagal karena pembatasan akses direktori, gunakan `npm run dev -- --configLoader runner` atau `npm run build -- --configLoader runner`.
 
-## Pekan 14 · Persiapan production
+## Pekan 14 · Deployment production
+
+- Frontend Vercel Hobby · [hikemate-react.vercel.app](https://hikemate-react.vercel.app)
+- Backend Render Free · [hikemate-api-blfr.onrender.com/mountains](https://hikemate-api-blfr.onrender.com/mountains)
+- Database · Neon PostgreSQL 18.7
 
 Gunakan Node.js `24.15.0` atau lebih baru dalam seri 24. Pertahankan PostgreSQL lokal, pengujian, dan production pada database terpisah.
 
@@ -63,11 +67,11 @@ Gunakan Node.js `24.15.0` atau lebih baru dalam seri 24. Pertahankan PostgreSQL 
 | Render | Web Service dari folder `backend`. Build `npm ci --include=dev --engine-strict && npx prisma generate && npm run build`. Start `npm run start:prod`. Pilih Node.js seri 24 yang memenuhi versi minimum. |
 | Vercel | Preset Vite dari root repository. Instalasi `npm ci --engine-strict`, build `npm run build`, output `dist`, dan Node.js `24.x`. Isi `VITE_API_URL` dengan URL HTTPS backend Render. Navigasi hash dapat memakai pengaturan bawaan Vite. |
 
-Di Render, isi `NODE_ENV=production`, `FRONTEND_URL` dengan satu origin HTTPS Vercel, `DATABASE_URL` dari Neon, `JWT_SECRET` baru khusus production, `JWT_EXPIRES_IN=3600`, `GROQ_API_KEY` proyek Groq, dan `GROQ_MODEL=openai/gpt-oss-20b`. Backend membaca `PORT` yang disediakan Render. Simpan kredensial hanya di konfigurasi backend. Nilai `VITE_API_URL` dapat dibaca dari bundle frontend. URL publik dicantumkan setelah verifikasi deployment.
+Di Render, `NODE_ENV=production` dan `FRONTEND_URL=https://hikemate-react.vercel.app`. Backend memakai `PORT` yang disediakan Render, `JWT_EXPIRES_IN=3600`, dan `GROQ_MODEL=openai/gpt-oss-20b`. Simpan nilai `DATABASE_URL`, `JWT_SECRET`, dan `GROQ_API_KEY` hanya pada konfigurasi backend.
 
 Bagian Artikel Pendakian mengambil konten dari JSONPlaceholder langsung di browser. Jika layanan eksternal ini tidak tersedia, bagian artikel menampilkan pesan galat. API katalog HikeMate memakai backend tersendiri.
 
-Lihat [catatan perubahan dan verifikasi lokal](docs/pekan-14/PERSIAPAN-DEPLOYMENT.md).
+Lihat [laporan pengumpulan PDF](docs/pekan-14/LAPORAN-PENGUMPULAN.pdf), [catatan deployment dan pengujian](docs/pekan-14/PERSIAPAN-DEPLOYMENT.md), serta [bukti screenshot](docs/screenshots/pekan-14/).
 
 ## REST API
 
