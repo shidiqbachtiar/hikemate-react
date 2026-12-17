@@ -13,6 +13,7 @@ import { PrismaService } from '../src/prisma/prisma.service.js';
 describe('Auth and Mountains (PostgreSQL e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  const frontendOrigin = 'https://hikemate.example.com';
   const marker = randomUUID();
   const account = {
     name: 'Pengguna E2E',
@@ -28,15 +29,21 @@ describe('Auth and Mountains (PostgreSQL e2e)', () => {
     description: 'Dibuat untuk pengujian CRUD.',
   };
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = module.createNestApplication();
     prisma = app.get(PrismaService);
-    configureApp(app);
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('FRONTEND_URL', frontendOrigin);
+    try {
+      configureApp(app);
+    } finally {
+      vi.unstubAllEnvs();
+    }
     await app.init();
   });
 
-  afterAll(async () => {
+  afterEach(async () => {
     if (!app) return;
     try {
       await prisma.mountain.deleteMany({ where: { name: mountain.name } });
@@ -67,6 +74,36 @@ describe('Auth and Mountains (PostgreSQL e2e)', () => {
     await api.post('/auth/register').send({ ...account, email: account.email.toUpperCase() }).expect(409);
   });
 
+  it('rate-limits public registration', async () => {
+    const api = request(app.getHttpServer());
+    for (let attempt = 0; attempt < 8; attempt++) {
+      await api.post('/auth/register').send({}).expect(400);
+    }
+    await api.post('/auth/register').send(account).expect(429);
+    expect(await prisma.user.findUnique({ where: { email: account.email } })).toBeNull();
+  });
+
+  it('allows only the configured production origin and handles Authorization preflight', async () => {
+    const api = request(app.getHttpServer());
+    await api.get('/mountains').set('Origin', frontendOrigin).expect(200)
+      .expect('Access-Control-Allow-Origin', frontendOrigin)
+      .expect('Vary', /Origin/i);
+
+    for (const blockedOrigin of ['https://other.example.com', 'http://localhost:5173']) {
+      const response = await api.get('/mountains').set('Origin', blockedOrigin).expect(200);
+      expect(response.headers).not.toHaveProperty('access-control-allow-origin');
+    }
+
+    await api.options('/auth/profile')
+      .set('Origin', frontendOrigin)
+      .set('Access-Control-Request-Method', 'GET')
+      .set('Access-Control-Request-Headers', 'authorization')
+      .expect(204)
+      .expect('Access-Control-Allow-Origin', frontendOrigin)
+      .expect('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE')
+      .expect('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+  });
+
   it('issues access tokens, enforces authorization, preserves CRUD and rate-limits login', async () => {
     const api = request(app.getHttpServer());
     await api.post('/auth/register').send(loginAccount).expect(201);
@@ -88,7 +125,8 @@ describe('Auth and Mountains (PostgreSQL e2e)', () => {
     expect(claims.sub).toBe(stored.id);
     expect(claims.exp - claims.iat).toBe(Number(app.get(ConfigService).getOrThrow('JWT_EXPIRES_IN')));
     const expired = jwt.sign({ sub: stored.id }, { expiresIn: -1 });
-    const profile = await api.get('/auth/profile').set('Authorization', bearer).expect(200);
+    const profile = await api.get('/auth/profile').set('Origin', frontendOrigin)
+      .set('Authorization', bearer).expect(200).expect('Access-Control-Allow-Origin', frontendOrigin);
     expect(profile.body).toMatchObject({ id: stored.id, email: loginAccount.email });
     expect(profile.body).not.toHaveProperty('password');
     expect(profile.body).not.toHaveProperty('passwordHash');
@@ -96,13 +134,6 @@ describe('Auth and Mountains (PostgreSQL e2e)', () => {
     await api.get('/auth/profile').expect(401);
     await api.get('/auth/profile').set('Authorization', 'Bearer invalid').expect(401);
     await api.get('/auth/profile').set('Authorization', `Bearer ${expired}`).expect(401);
-    await api.options('/auth/profile')
-      .set('Origin', 'http://localhost:5173')
-      .set('Access-Control-Request-Method', 'GET')
-      .set('Access-Control-Request-Headers', 'authorization')
-      .expect(204)
-      .expect('Access-Control-Allow-Origin', 'http://localhost:5173')
-      .expect('Access-Control-Allow-Headers', /Authorization/i);
     await api.get('/mountains').expect(200)
       .expect('X-Content-Type-Options', 'nosniff')
       .expect('X-Frame-Options', 'SAMEORIGIN')

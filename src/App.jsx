@@ -10,7 +10,8 @@ import SummaryCard from "./components/SummaryCard.jsx";
 import HikingArticles from "./components/HikingArticles.jsx";
 import { cariGunung, ubahFormatGunung } from "./utils/gunung.js";
 
-const API_BASE = "http://localhost:3000";
+const API_BASE = (import.meta.env.VITE_API_URL?.trim() ||
+  (import.meta.env.DEV ? "http://localhost:3000" : "")).replace(/\/+$/, "");
 const API_URL = `${API_BASE}/mountains`;
 
 function getExpiry(token) {

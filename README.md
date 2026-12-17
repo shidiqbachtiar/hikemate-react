@@ -51,7 +51,23 @@ npm ci
 npm run dev
 ```
 
-Buka `http://localhost:5173`. Jika PowerShell memblokir skrip npm atau npx, gunakan `npm.cmd` dan `npx.cmd`. Jika pemuat konfigurasi bawaan Vite gagal karena pembatasan akses direktori, gunakan `npm run dev -- --configLoader runner` atau `npm run build -- --configLoader runner`.
+Buka `http://localhost:5173`. Jika URL backend lokal berbeda, salin `.env.example` ke `.env` di root lalu isi `VITE_API_URL`. Jika PowerShell memblokir skrip npm atau npx, gunakan `npm.cmd` dan `npx.cmd`. Jika pemuat konfigurasi bawaan Vite gagal karena pembatasan akses direktori, gunakan `npm run dev -- --configLoader runner` atau `npm run build -- --configLoader runner`.
+
+## Pekan 14 · Persiapan production
+
+Gunakan Node.js `24.15.0` atau lebih baru dalam seri 24. Pertahankan PostgreSQL lokal, pengujian, dan production pada database terpisah.
+
+| Layanan | Konfigurasi |
+| --- | --- |
+| Neon | PostgreSQL production khusus HikeMate. Gunakan URL koneksi langsung dengan TLS dan jalankan `npx prisma migrate deploy` dari `backend` setelah target diperiksa. Isi katalog dengan data demonstrasi dan buat akun demo baru. |
+| Render | Web Service dari folder `backend`. Build `npm ci --include=dev --engine-strict && npx prisma generate && npm run build`. Start `npm run start:prod`. Pilih Node.js seri 24 yang memenuhi versi minimum. |
+| Vercel | Preset Vite dari root repository. Instalasi `npm ci --engine-strict`, build `npm run build`, output `dist`, dan Node.js `24.x`. Isi `VITE_API_URL` dengan URL HTTPS backend Render. Navigasi hash dapat memakai pengaturan bawaan Vite. |
+
+Di Render, isi `NODE_ENV=production`, `FRONTEND_URL` dengan satu origin HTTPS Vercel, `DATABASE_URL` dari Neon, `JWT_SECRET` baru khusus production, `JWT_EXPIRES_IN=3600`, `GROQ_API_KEY` proyek Groq, dan `GROQ_MODEL=openai/gpt-oss-20b`. Backend membaca `PORT` yang disediakan Render. Simpan kredensial hanya di konfigurasi backend. Nilai `VITE_API_URL` dapat dibaca dari bundle frontend. URL publik dicantumkan setelah verifikasi deployment.
+
+Bagian Artikel Pendakian mengambil konten dari JSONPlaceholder langsung di browser. Jika layanan eksternal ini tidak tersedia, bagian artikel menampilkan pesan galat. API katalog HikeMate memakai backend tersendiri.
+
+Lihat [catatan perubahan dan verifikasi lokal](docs/pekan-14/PERSIAPAN-DEPLOYMENT.md).
 
 ## REST API
 
@@ -118,13 +134,13 @@ Contoh body registrasi dan login tersedia di [mountains.http](mountains.http) be
 
 - **JWT dan Passport.** Login menerbitkan JWT bertanda tangan HS256 dengan ID pengguna di klaim `sub` dan batas waktu di klaim `exp`. Pada request privat, strategi Passport mengambil token dari header Bearer, memeriksa tanda tangan dan masa berlaku, lalu mencari pengguna di PostgreSQL. React menyimpan token dalam memori tab dan menghapusnya ketika logout, sesi kedaluwarsa, atau request privat menerima `401`. Memuat ulang tab mengakhiri sesi browser. Skrip yang berhasil berjalan pada origin frontend masih dapat menyalahgunakan sesi selama token valid. Gunakan HTTPS saat aplikasi diakses di luar pengembangan lokal.
 - **bcrypt.** Registrasi memakai salt bcrypt dengan faktor biaya 10. Login menggunakan `bcrypt.compare` untuk memeriksa password. Batas 72 byte mencegah pemotongan input oleh bcrypt. Query profil dan registrasi hanya memilih kolom yang aman dikirim ke klien.
-- **Helmet dan rate limiting.** Helmet mengirim header seperti `X-Content-Type-Options`, `X-Frame-Options`, dan `Content-Security-Policy` pada response API. NestJS Throttler mengizinkan lima percobaan login per IP dalam 60 detik. Percobaan berikutnya dalam jendela itu menerima `429`. Penghitung berlaku per proses backend.
-- **CORS.** Pada pengembangan lokal, API mengizinkan frontend pada `http://localhost:5173` dan `http://127.0.0.1:5173`, termasuk header `Authorization` pada request lintas origin.
+- **Helmet dan rate limiting.** Helmet mengirim header seperti `X-Content-Type-Options`, `X-Frame-Options`, dan `Content-Security-Policy` pada response API. Dalam 60 detik NestJS Throttler mengizinkan delapan request registrasi, lima percobaan login, dan empat request AI per alamat IP yang dilihat aplikasi. Request berikutnya menerima `429`. Penghitung berlaku per proses backend.
+- **CORS.** API mengizinkan satu origin HTTPS dari `FRONTEND_URL` pada production. Development mengizinkan juga `http://localhost:5173` dan `http://127.0.0.1:5173`. Request lintas origin dapat memakai `Content-Type` dan `Authorization`.
 - **SQL Injection.** Auth dan Mountains menggunakan operasi Prisma dengan nilai terparameterisasi dalam `data` dan `where`. Nilai dari pengguna diperlakukan sebagai data dalam query. `ValidationPipe` menjalankan DTO dan class-validator, mengubah bentuk input sesuai DTO, dan menolak kolom tambahan. Validasi melengkapi parameterisasi dengan membatasi bentuk input yang sampai ke layanan.
 
 ## Pengujian backend
 
-Jalankan dari folder `backend` setelah migrasi dan generate selesai.
+Jalankan dari folder `backend` setelah migrasi dan generate selesai. Ekspor `TEST_DATABASE_URL` dengan URL database khusus pengujian sebelum menjalankan E2E. Untuk memigrasikan database pengujian, gunakan URL yang sama sebagai `DATABASE_URL` hanya pada proses migrasi dan periksa targetnya terlebih dahulu.
 
 ```sh
 npx tsc --noEmit
@@ -134,7 +150,7 @@ npm test
 npm run test:e2e
 ```
 
-Tes e2e menggunakan PostgreSQL dari `DATABASE_URL`. Skenarionya mencakup registrasi, email duplikat, hash bcrypt, login benar dan salah, profil, daftar dan filter publik, CRUD, token hilang/tidak valid/kedaluwarsa, header Helmet, batas login, validasi input, dan respons tanpa password. Tes membersihkan baris uji yang dibuatnya.
+Tes E2E meneruskan `TEST_DATABASE_URL` ke Prisma. Skenarionya mencakup registrasi, email duplikat, hash bcrypt, login benar dan salah, profil, daftar dan filter publik, CRUD, token hilang/tidak valid/kedaluwarsa, header Helmet, pembatasan registrasi dan login, CORS, validasi input, dan respons tanpa password. Tes membersihkan baris uji yang dibuatnya. Suite AI menggunakan transport Groq simulasi.
 
 ## Pekan 12 — Testing dan optimisasi performa
 
